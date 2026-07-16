@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PMO AI Assistant</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">AI</div>
+          <div>
+            <p class="eyebrow">PMO</p>
+            <h1>Executive Dashboard</h1>
+          </div>
+        </div>
+
+        <nav class="nav">
+          <button class="nav-item active" type="button" data-section="dashboardSection">Dashboard</button>
+          <button class="nav-item" type="button" data-section="useCasesSection">Use Cases</button>
+          <button class="nav-item" type="button" data-section="executiveSummarySection">Executive Summary</button>
+          <button class="nav-item" type="button" data-section="partnerSelectionSection">Partner Selection</button>
+          <button class="nav-item" type="button" data-section="itEnablersSection">IT Enablers</button>
+          <button class="nav-item" type="button" data-section="risksSection">Risks</button>
+          <button class="nav-item" type="button" data-section="historySection">History</button>
+        </nav>
+
+        <section class="assistant-card">
+          <p class="eyebrow">What It Does</p>
+          <h2>Turn two weekly files into one executive view.</h2>
+          <p>
+            Upload the weekly tracker PowerPoint and the contract tracker Excel
+            file. Groq generates the executive narrative when the API key is
+            configured.
+          </p>
+          <div class="info-chip" id="demoBadge">Awaiting upload</div>
+          <div class="info-chip ai-chip" id="aiBadge">AI: Local rules</div>
+        </section>
+      </aside>
+
+      <main class="main">
+        <header class="topbar" id="dashboardSection" data-section-panel>
+          <div>
+            <p class="eyebrow">PMO AI Assistant</p>
+            <h2>Weekly Executive Reporting</h2>
+            <p class="subtle" id="summaryText">
+              Loading dashboard data...
+            </p>
+          </div>
+
+          <form id="uploadForm" class="action-cluster">
+            <label class="upload-card">
+              <input id="weeklyUpload" name="weeklyTracker" type="file" accept=".ppt,.pptx" required />
+              <span class="upload-title">Upload Weekly Tracker</span>
+              <span class="upload-meta" id="weeklyUploadLabel">Select PowerPoint file</span>
+            </label>
+            <label class="upload-card">
+              <input id="contractUpload" name="contractTracker" type="file" accept=".xls,.xlsx,.csv" required />
+              <span class="upload-title">Upload Contract Tracker</span>
+              <span class="upload-meta" id="contractUploadLabel">Select Excel file</span>
+            </label>
+            <button id="generateButton" type="submit" class="primary-button">
+              Generate Executive Summary
+            </button>
+          </form>
+        </header>
+
+        <section class="status-row">
+          <div class="meta-card">
+            <span>Reporting Week</span>
+            <strong id="weekLabel">-</strong>
+          </div>
+          <div class="meta-card">
+            <span>Weekly Tracker</span>
+            <strong id="weeklyFileName">Not uploaded</strong>
+          </div>
+          <div class="meta-card">
+            <span>Contract Tracker</span>
+            <strong id="contractFileName">Not uploaded</strong>
+          </div>
+          <div class="meta-card">
+            <span>Generated At</span>
+            <strong id="generatedAt">-</strong>
+          </div>
+          <div class="meta-card">
+            <span>AI Provider</span>
+            <strong id="aiProvider">Local rules</strong>
+          </div>
+        </section>
+
+        <section class="message-banner hidden" id="messageBanner"></section>
+
+        <section class="kpi-grid" id="kpiGrid"></section>
+
+        <section class="analytics-grid">
+          <article class="panel compact-panel analytics-panel">
+            <div class="panel-heading">
+              <h3>Projects by Business Function</h3>
+              <span class="tag">Front / Middle / Back</span>
+            </div>
+            <div id="businessFunctionList" class="bar-list"></div>
+          </article>
+
+          <article class="panel compact-panel analytics-panel">
+            <div class="panel-heading">
+              <h3>Projects by Logical Group</h3>
+              <span class="tag">Domain view</span>
+            </div>
+            <div id="logicalGroupList" class="bar-list"></div>
+          </article>
+
+          <article class="panel compact-panel analytics-panel">
+            <div class="panel-heading">
+              <h3>Delivery Model</h3>
+              <span class="tag">Execution pattern</span>
+            </div>
+            <div id="deliveryModelList" class="bar-list"></div>
+          </article>
+
+          <article class="panel compact-panel analytics-panel">
+            <div class="panel-heading">
+              <h3>Key Partners</h3>
+              <span class="tag">Top vendors</span>
+            </div>
+            <div id="keyPartnerList" class="bar-list"></div>
+          </article>
+
+          <article class="panel roadmap-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Timeline and Roadmap</h3>
+                <p class="subtle">The 22 use cases grouped by quarter, start point, and delivery model</p>
+              </div>
+              <span class="tag">Roadmap view</span>
+            </div>
+            <div id="timelineList" class="timeline-list"></div>
+          </article>
+        </section>
+
+        <section class="content-grid">
+          <article class="panel compact-panel" id="executiveSummarySection" data-section-panel>
+            <div class="panel-heading">
+              <h3>Highlights</h3>
+              <span class="tag">AI generated</span>
+            </div>
+            <ul id="highlightsList" class="bullet-list"></ul>
+          </article>
+
+          <article class="panel wide-panel" id="useCasesSection" data-section-panel>
+            <div class="panel-heading">
+              <div>
+                <h3>Executive Summary - Use Cases</h3>
+                <p class="subtle">Generated from the uploaded weekly tracker</p>
+              </div>
+              <input
+                id="useCaseSearch"
+                class="search-input"
+                type="search"
+                placeholder="Search use case..."
+              />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Use Case</th>
+                    <th>Business Function</th>
+                    <th>Logical Group</th>
+                    <th>Delivery Model</th>
+                    <th>Partner</th>
+                    <th>Status</th>
+                    <th>Risk</th>
+                    <th>Go-Live</th>
+                    <th>Last Update</th>
+                  </tr>
+                </thead>
+                <tbody id="useCaseTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel compact-panel">
+            <div class="panel-heading">
+              <h3>Lowlights</h3>
+              <span class="tag warning-tag">Needs attention</span>
+            </div>
+            <ul id="lowlightsList" class="bullet-list danger-list"></ul>
+          </article>
+
+          <article class="panel compact-panel" id="partnerSelectionSection" data-section-panel>
+            <div class="panel-heading">
+              <div>
+                <h3>Partner Selection</h3>
+                <p class="subtle">Pulled from the contract tracker</p>
+              </div>
+            </div>
+            <div class="table-wrap mini-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Partner</th>
+                    <th>Use Case</th>
+                    <th>Status</th>
+                    <th>Approvals</th>
+                    <th>Next Step</th>
+                  </tr>
+                </thead>
+                <tbody id="contractsTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel compact-panel" id="risksSection" data-section-panel>
+            <div class="panel-heading">
+              <h3>Risks by Category</h3>
+              <span class="tag">Auto-grouped</span>
+            </div>
+            <div id="riskCategoryList" class="bar-list"></div>
+          </article>
+
+          <article class="panel compact-panel" id="itEnablersSection" data-section-panel>
+            <div class="panel-heading">
+              <h3>IT Enablers Status</h3>
+              <span class="tag">Last extracted</span>
+            </div>
+            <div class="progress-summary">
+              <div>
+                <p class="subtle">Overall progress</p>
+                <strong id="overallEnablerScore">0%</strong>
+              </div>
+              <div class="score-ring">
+                <span id="overallEnablerBand">-</span>
+              </div>
+            </div>
+            <div id="enablersList" class="bar-list"></div>
+          </article>
+
+          <article class="panel half-panel" id="historySection" data-section-panel>
+            <div class="panel-heading">
+              <h3>History & AI Change Detection</h3>
+              <span class="tag" id="changesCountTag">0 changes</span>
+            </div>
+            <div id="changesList" class="changes-list"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PMO AI Assistant</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">AI</div>
+          <div>
+            <p class="eyebrow">PMO</p>
+            <h1>Executive Dashboard</h1>
+          </div>
+        </div>
+
+        <nav class="nav">
+          <button class="nav-item active">Dashboard</button>
+          <button class="nav-item">Use Cases</button>
+          <button class="nav-item">Executive Summary</button>
+          <button class="nav-item">Partner Selection</button>
+          <button class="nav-item">IT Enablers</button>
+          <button class="nav-item">Risks</button>
+          <button class="nav-item">Reports History</button>
+        </nav>
+
+        <section class="assistant-card">
+          <p class="eyebrow">AI Assistant</p>
+          <h2>Weekly PMO reporting in one flow.</h2>
+          <p>
+            Upload the weekly tracker and the contracts tracker, then generate
+            the executive summary automatically.
+          </p>
+          <button class="secondary-button">Ask AI</button>
+        </section>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">PMO AI Assistant</p>
+            <h2>Welcome, Alghala M.</h2>
+            <p class="subtle">
+              Automated weekly reporting for AI use cases, contracts, risks, and
+              executive updates.
+            </p>
+          </div>
+
+          <div class="action-cluster">
+            <label class="upload-card">
+              <input id="weeklyUpload" type="file" accept=".ppt,.pptx" />
+              <span class="upload-title">Upload Weekly Tracker</span>
+              <span class="upload-meta" id="weeklyUploadLabel"
+                >No file selected</span
+              >
+            </label>
+            <label class="upload-card">
+              <input id="contractUpload" type="file" accept=".xls,.xlsx,.csv" />
+              <span class="upload-title">Upload Contract Tracker</span>
+              <span class="upload-meta" id="contractUploadLabel"
+                >No file selected</span
+              >
+            </label>
+            <button id="generateButton" class="primary-button">
+              Generate Executive Summary
+            </button>
+          </div>
+        </header>
+
+        <section class="kpi-grid" id="kpiGrid"></section>
+
+        <section class="content-grid">
+          <article class="panel compact-panel">
+            <div class="panel-heading">
+              <h3>Highlights</h3>
+              <span class="tag">AI generated</span>
+            </div>
+            <ul id="highlightsList" class="bullet-list"></ul>
+          </article>
+
+          <article class="panel wide-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Executive Summary - Use Cases</h3>
+                <p class="subtle">Weekly status generated from tracker updates</p>
+              </div>
+              <input
+                id="useCaseSearch"
+                class="search-input"
+                type="search"
+                placeholder="Search use case..."
+              />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Use Case</th>
+                    <th>Status</th>
+                    <th>Risk</th>
+                    <th>Go-Live</th>
+                    <th>Last Update</th>
+                  </tr>
+                </thead>
+                <tbody id="useCaseTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel compact-panel">
+            <div class="panel-heading">
+              <h3>Lowlights</h3>
+              <span class="tag warning-tag">Needs attention</span>
+            </div>
+            <ul id="lowlightsList" class="bullet-list danger-list"></ul>
+          </article>
+
+          <article class="panel compact-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Partner Selection</h3>
+                <p class="subtle">Directly linked to the contracts tracker</p>
+              </div>
+            </div>
+            <div class="table-wrap mini-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Partner</th>
+                    <th>Status</th>
+                    <th>Approvals</th>
+                    <th>Next Step</th>
+                  </tr>
+                </thead>
+                <tbody id="contractsTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel compact-panel">
+            <div class="panel-heading">
+              <h3>Risks by Category</h3>
+              <span class="tag">Auto-grouped</span>
+            </div>
+            <div id="riskCategoryList" class="bar-list"></div>
+          </article>
+
+          <article class="panel compact-panel">
+            <div class="panel-heading">
+              <h3>IT Enablers Status</h3>
+              <span class="tag">Last synced this week</span>
+            </div>
+            <div class="progress-summary">
+              <div>
+                <p class="subtle">Overall progress</p>
+                <strong id="overallEnablerScore">0%</strong>
+              </div>
+              <div class="score-ring">
+                <span id="overallEnablerBand">On Track</span>
+              </div>
+            </div>
+            <div id="enablersList" class="bar-list"></div>
+          </article>
+
+          <article class="panel half-panel">
+            <div class="panel-heading">
+              <h3>Go-Live Timeline</h3>
+              <span class="tag">Launch horizon</span>
+            </div>
+            <div id="timelineList" class="timeline-list"></div>
+          </article>
+
+          <article class="panel half-panel">
+            <div class="panel-heading">
+              <h3>AI Change Detection</h3>
+              <span class="tag" id="changesCountTag">0 changes</span>
+            </div>
+            <div id="changesList" class="changes-list"></div>
+          </article>
+        </section>
+
+        <section class="workflow-panel panel">
+          <div class="panel-heading">
+            <div>
+              <h3>How The Assistant Works</h3>
+              <p class="subtle">
+                Proposed automation flow for the weekly PMO reporting cycle
+              </p>
+            </div>
+          </div>
+
+          <div class="workflow-grid">
+            <div class="workflow-step">
+              <span>01</span>
+              <h4>Ingest Sources</h4>
+              <p>Read Weekly Tracker slides and Contract Tracker rows.</p>
+            </div>
+            <div class="workflow-step">
+              <span>02</span>
+              <h4>Extract Signals</h4>
+              <p>
+                Detect dates, milestones, RAG, issues, risks, approvals, and
+                vendor status.
+              </p>
+            </div>
+            <div class="workflow-step">
+              <span>03</span>
+              <h4>Compare Weeks</h4>
+              <p>
+                Identify changed statuses, newly added risks, delays, and
+                contract movement.
+              </p>
+            </div>
+            <div class="workflow-step">
+              <span>04</span>
+              <h4>Generate Output</h4>
+              <p>
+                Produce executive summary, highlights, lowlights, and one
+                dashboard for leadership.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
