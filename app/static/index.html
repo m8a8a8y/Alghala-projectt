@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PMO AI Assistant</title>
+    <title>PMO AI Assistant - Executive Dashboard</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -19,21 +19,21 @@
 
         <nav class="nav">
           <button class="nav-item active" type="button" data-section="dashboardSection">Dashboard</button>
-          <button class="nav-item" type="button" data-section="useCasesSection">Use Cases</button>
-          <button class="nav-item" type="button" data-section="executiveSummarySection">Executive Summary</button>
-          <button class="nav-item" type="button" data-section="partnerSelectionSection">Partner Selection</button>
+          <button class="nav-item" type="button" data-section="roadmapBoardSection">Quarterly Roadmap</button>
+          <button class="nav-item" type="button" data-section="highlightsSection">Highlights & Lowlights</button>
+          <button class="nav-item" type="button" data-section="partnerSection">Partners</button>
+          <button class="nav-item" type="button" data-section="risksSection">Use Case Risks</button>
+          <button class="nav-item" type="button" data-section="supportRequiredSection">Support Required</button>
           <button class="nav-item" type="button" data-section="itEnablersSection">IT Enablers</button>
-          <button class="nav-item" type="button" data-section="risksSection">Risks</button>
-          <button class="nav-item" type="button" data-section="historySection">History</button>
+          <button class="nav-item" type="button" data-section="useCasesSection">Use Cases Table</button>
         </nav>
 
         <section class="assistant-card">
-          <p class="eyebrow">What It Does</p>
-          <h2>Turn two weekly files into one executive view.</h2>
+          <p class="eyebrow">Executive Intelligence</p>
+          <h2>Turn weekly files into strategic insights.</h2>
           <p>
-            Upload the weekly tracker PowerPoint and the contract tracker Excel
-            file. Groq generates the executive narrative when the API key is
-            configured.
+            Upload the weekly tracker PowerPoint and contract tracker Excel file.
+            The dashboard automatically infers Go-Live quarters, extracts risks, aggregates support needs, and updates partner contract status.
           </p>
           <div class="info-chip" id="demoBadge">Awaiting upload</div>
           <div class="info-chip ai-chip" id="aiBadge">AI: Local rules</div>
@@ -94,137 +94,113 @@
 
         <section class="kpi-grid" id="kpiGrid"></section>
 
-        <section class="analytics-grid">
-          <article class="panel compact-panel analytics-panel">
-            <div class="panel-heading">
-              <h3>Projects by Business Function</h3>
-              <span class="tag">Front / Middle / Back</span>
+        <!-- Executive Quarterly Roadmap Board -->
+        <section class="panel roadmap-board-panel" id="roadmapBoardSection" data-section-panel>
+          <div class="panel-heading">
+            <div>
+              <h3>Executive Quarterly Roadmap</h3>
+              <p class="subtle">Automated Go-Live Quarter classification based on project readiness, UAT status, remaining milestones, and dependencies.</p>
             </div>
-            <div id="businessFunctionList" class="bar-list"></div>
-          </article>
+            <span class="tag">5-Column Board</span>
+          </div>
 
-          <article class="panel compact-panel analytics-panel">
-            <div class="panel-heading">
-              <h3>Projects by Logical Group</h3>
-              <span class="tag">Domain view</span>
-            </div>
-            <div id="logicalGroupList" class="bar-list"></div>
-          </article>
-
-          <article class="panel compact-panel analytics-panel">
-            <div class="panel-heading">
-              <h3>Delivery Model</h3>
-              <span class="tag">Execution pattern</span>
-            </div>
-            <div id="deliveryModelList" class="bar-list"></div>
-          </article>
-
-          <article class="panel compact-panel analytics-panel">
-            <div class="panel-heading">
-              <h3>Key Partners</h3>
-              <span class="tag">Top vendors</span>
-            </div>
-            <div id="keyPartnerList" class="bar-list"></div>
-          </article>
-
-          <article class="panel roadmap-panel">
-            <div class="panel-heading">
-              <div>
-                <h3>Timeline and Roadmap</h3>
-                <p class="subtle">The 22 use cases grouped by quarter, start point, and delivery model</p>
-              </div>
-              <span class="tag">Roadmap view</span>
-            </div>
-            <div id="timelineList" class="timeline-list"></div>
-          </article>
+          <div class="roadmap-grid-5" id="roadmapBoard">
+            <!-- 5 Columns (Q1, Q2, Q3, Q4, TBD) injected dynamically via JS -->
+          </div>
         </section>
 
-        <section class="content-grid">
-          <article class="panel compact-panel" id="executiveSummarySection" data-section-panel>
-            <div class="panel-heading">
-              <h3>Highlights</h3>
-              <span class="tag">AI generated</span>
-            </div>
-            <ul id="highlightsList" class="bullet-list"></ul>
-          </article>
+        <!-- Paired Executive Dashboard Grid -->
+        <section class="executive-grid">
+          <!-- Pair 1: Highlights & Lowlights -->
+          <div class="grid-pair" id="highlightsSection" data-section-panel>
+            <article class="panel pair-panel">
+              <div class="panel-heading">
+                <h3>Highlights</h3>
+                <span class="tag success-tag">Key Wins</span>
+              </div>
+              <ul id="highlightsList" class="bullet-list"></ul>
+            </article>
 
-          <article class="panel wide-panel" id="useCasesSection" data-section-panel>
+            <article class="panel pair-panel">
+              <div class="panel-heading">
+                <h3>Lowlights</h3>
+                <span class="tag warning-tag">Needs Attention</span>
+              </div>
+              <ul id="lowlightsList" class="bullet-list danger-list"></ul>
+            </article>
+          </div>
+
+          <!-- Pair 2: Partner Selection & Key Partners -->
+          <div class="grid-pair" id="partnerSection" data-section-panel>
+            <article class="panel pair-panel">
+              <div class="panel-heading">
+                <div>
+                  <h3>Partner Selection</h3>
+                  <p class="subtle">Contract tracking from uploaded Excel tracker</p>
+                </div>
+                <span class="tag">Contracts</span>
+              </div>
+              <div class="table-wrap mini-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Partner</th>
+                      <th>Use Case</th>
+                      <th>Status</th>
+                      <th>Approvals</th>
+                      <th>Next Step</th>
+                    </tr>
+                  </thead>
+                  <tbody id="contractsTableBody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="panel pair-panel">
+              <div class="panel-heading">
+                <div>
+                  <h3>Key Partners</h3>
+                  <p class="subtle">Active vendor & partner contract overview</p>
+                </div>
+                <span class="tag">Vendor Status</span>
+              </div>
+              <div id="keyPartnersContainer" class="cards-list"></div>
+            </article>
+          </div>
+
+          <!-- Pair 3: Use Case Risks & Support Required -->
+          <div class="grid-pair" id="risksSection" data-section-panel>
+            <article class="panel pair-panel">
+              <div class="panel-heading">
+                <div>
+                  <h3>Use Case Risks</h3>
+                  <p class="subtle">Extracted directly from use case PowerPoints</p>
+                </div>
+                <span class="tag alert-tag">Risk Tracking</span>
+              </div>
+              <div id="useCaseRisksContainer" class="cards-list scrollable-list"></div>
+            </article>
+
+            <article class="panel pair-panel" id="supportRequiredSection">
+              <div class="panel-heading">
+                <div>
+                  <h3>Support Required</h3>
+                  <p class="subtle">Aggregated executive dependencies and requests</p>
+                </div>
+                <span class="tag info-tag">Aggregated View</span>
+              </div>
+              <div id="supportRequiredContainer" class="support-container scrollable-list"></div>
+            </article>
+          </div>
+
+          <!-- IT Enablers Section -->
+          <article class="panel full-width-panel" id="itEnablersSection" data-section-panel>
             <div class="panel-heading">
               <div>
-                <h3>Executive Summary - Use Cases</h3>
-                <p class="subtle">Generated from the uploaded weekly tracker</p>
+                <h3>IT Enablers Status</h3>
+                <p class="subtle">Infrastructure, GCP Landing Zone, SAP CCA, & SSO readiness</p>
               </div>
-              <input
-                id="useCaseSearch"
-                class="search-input"
-                type="search"
-                placeholder="Search use case..."
-              />
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Use Case</th>
-                    <th>Business Function</th>
-                    <th>Logical Group</th>
-                    <th>Delivery Model</th>
-                    <th>Partner</th>
-                    <th>Status</th>
-                    <th>Risk</th>
-                    <th>Go-Live</th>
-                    <th>Last Update</th>
-                  </tr>
-                </thead>
-                <tbody id="useCaseTableBody"></tbody>
-              </table>
-            </div>
-          </article>
-
-          <article class="panel compact-panel">
-            <div class="panel-heading">
-              <h3>Lowlights</h3>
-              <span class="tag warning-tag">Needs attention</span>
-            </div>
-            <ul id="lowlightsList" class="bullet-list danger-list"></ul>
-          </article>
-
-          <article class="panel compact-panel" id="partnerSelectionSection" data-section-panel>
-            <div class="panel-heading">
-              <div>
-                <h3>Partner Selection</h3>
-                <p class="subtle">Pulled from the contract tracker</p>
-              </div>
-            </div>
-            <div class="table-wrap mini-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Partner</th>
-                    <th>Use Case</th>
-                    <th>Status</th>
-                    <th>Approvals</th>
-                    <th>Next Step</th>
-                  </tr>
-                </thead>
-                <tbody id="contractsTableBody"></tbody>
-              </table>
-            </div>
-          </article>
-
-          <article class="panel compact-panel" id="risksSection" data-section-panel>
-            <div class="panel-heading">
-              <h3>Risks by Category</h3>
-              <span class="tag">Auto-grouped</span>
-            </div>
-            <div id="riskCategoryList" class="bar-list"></div>
-          </article>
-
-          <article class="panel compact-panel" id="itEnablersSection" data-section-panel>
-            <div class="panel-heading">
-              <h3>IT Enablers Status</h3>
-              <span class="tag">Last extracted</span>
+              <span class="tag">Enabler Readiness</span>
             </div>
             <div class="progress-summary">
               <div>
@@ -237,16 +213,93 @@
             </div>
             <div id="enablersList" class="bar-list"></div>
           </article>
+        </section>
 
-          <article class="panel half-panel" id="historySection" data-section-panel>
-            <div class="panel-heading">
-              <h3>History & AI Change Detection</h3>
-              <span class="tag" id="changesCountTag">0 changes</span>
+        <!-- Use Cases Table Section -->
+        <section class="panel wide-panel" id="useCasesSection" data-section-panel>
+          <div class="panel-heading">
+            <div>
+              <h3>All Use Cases Overview</h3>
+              <p class="subtle">Complete inventory extracted from the uploaded weekly tracker</p>
             </div>
-            <div id="changesList" class="changes-list"></div>
-          </article>
+            <input
+              id="useCaseSearch"
+              class="search-input"
+              type="search"
+              placeholder="Search use case..."
+            />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Use Case</th>
+                  <th>Business Function</th>
+                  <th>Logical Group</th>
+                  <th>Delivery Model</th>
+                  <th>Partner</th>
+                  <th>Status</th>
+                  <th>Risk</th>
+                  <th>Go-Live</th>
+                  <th>Last Update</th>
+                </tr>
+              </thead>
+              <tbody id="useCaseTableBody"></tbody>
+            </table>
+          </div>
         </section>
       </main>
+    </div>
+
+    <!-- Modal for Detailed Use Case Analysis -->
+    <div id="useCaseModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <span class="eyebrow" id="modalQuarterTag">Q1</span>
+            <h2 id="modalTitle">Use Case Detail</h2>
+          </div>
+          <button id="modalClose" class="modal-close-btn" type="button">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-row">
+            <div class="modal-badge-group">
+              <span class="modal-label">Confidence:</span>
+              <span class="pill" id="modalConfidenceBadge">High</span>
+            </div>
+            <div class="modal-badge-group">
+              <span class="modal-label">RAG Status:</span>
+              <span class="pill" id="modalRagBadge">Green</span>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <h4>Justification</h4>
+            <p id="modalJustification" class="modal-text">-</p>
+          </div>
+
+          <div class="modal-section">
+            <h4>Readiness & Stage Analysis</h4>
+            <ul id="modalDetailedReasoning" class="bullet-list"></ul>
+          </div>
+
+          <div class="modal-section">
+            <h4>Critical Milestones</h4>
+            <ul id="modalMilestones" class="bullet-list"></ul>
+          </div>
+
+          <div class="modal-section">
+            <h4>Issues & Risks</h4>
+            <p id="modalIssues" class="modal-text">-</p>
+          </div>
+
+          <div class="modal-section">
+            <h4>Support Required</h4>
+            <p id="modalSupport" class="modal-text">-</p>
+          </div>
+        </div>
+      </div>
     </div>
 
     <script src="/app.js"></script>

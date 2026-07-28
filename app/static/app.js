@@ -8,17 +8,13 @@ const highlightsList = document.getElementById("highlightsList");
 const lowlightsList = document.getElementById("lowlightsList");
 const useCaseTableBody = document.getElementById("useCaseTableBody");
 const contractsTableBody = document.getElementById("contractsTableBody");
-const riskCategoryList = document.getElementById("riskCategoryList");
+const keyPartnersContainer = document.getElementById("keyPartnersContainer");
+const useCaseRisksContainer = document.getElementById("useCaseRisksContainer");
+const supportRequiredContainer = document.getElementById("supportRequiredContainer");
 const enablersList = document.getElementById("enablersList");
-const timelineList = document.getElementById("timelineList");
-const changesList = document.getElementById("changesList");
-const businessFunctionList = document.getElementById("businessFunctionList");
-const logicalGroupList = document.getElementById("logicalGroupList");
-const deliveryModelList = document.getElementById("deliveryModelList");
-const keyPartnerList = document.getElementById("keyPartnerList");
+const roadmapBoard = document.getElementById("roadmapBoard");
 const overallEnablerScore = document.getElementById("overallEnablerScore");
 const overallEnablerBand = document.getElementById("overallEnablerBand");
-const changesCountTag = document.getElementById("changesCountTag");
 const useCaseSearch = document.getElementById("useCaseSearch");
 const weeklyUpload = document.getElementById("weeklyUpload");
 const contractUpload = document.getElementById("contractUpload");
@@ -38,28 +34,27 @@ const messageBanner = document.getElementById("messageBanner");
 const navItems = Array.from(document.querySelectorAll(".nav-item[data-section]"));
 const sectionPanels = Array.from(document.querySelectorAll("[data-section-panel]"));
 
+// Modal elements
+const useCaseModal = document.getElementById("useCaseModal");
+const modalTitle = document.getElementById("modalTitle");
+const modalQuarterTag = document.getElementById("modalQuarterTag");
+const modalConfidenceBadge = document.getElementById("modalConfidenceBadge");
+const modalRagBadge = document.getElementById("modalRagBadge");
+const modalJustification = document.getElementById("modalJustification");
+const modalDetailedReasoning = document.getElementById("modalDetailedReasoning");
+const modalMilestones = document.getElementById("modalMilestones");
+const modalIssues = document.getElementById("modalIssues");
+const modalSupport = document.getElementById("modalSupport");
+const modalClose = document.getElementById("modalClose");
+
 function pillClass(value) {
   const normalized = String(value || "").toLowerCase();
-  if (normalized.includes("high")) return "high";
-  if (normalized.includes("medium")) return "medium";
-  if (normalized.includes("low")) return "low";
-  if (normalized.includes("signed")) return "signed";
-  if (normalized.includes("review")) return "review";
-  if (normalized.includes("released")) return "po";
-  if (normalized.includes("pending")) return "pending";
-  if (normalized.includes("new")) return "new";
-  if (normalized.includes("timeline")) return "timeline";
-  if (normalized.includes("progress")) return "progress";
-  if (normalized.includes("status")) return "status";
+  if (normalized.includes("high") || normalized.includes("red") || normalized.includes("critical")) return "high";
+  if (normalized.includes("medium") || normalized.includes("amber")) return "medium";
+  if (normalized.includes("low") || normalized.includes("green")) return "low";
+  if (normalized.includes("signed") || normalized.includes("done")) return "signed";
+  if (normalized.includes("review") || normalized.includes("pending")) return "review";
   return "done";
-}
-
-function quarterTone(quarter) {
-  if (String(quarter).includes("Q1")) return "#5b8def";
-  if (String(quarter).includes("Q2")) return "#18a871";
-  if (String(quarter).includes("Q3")) return "#f2a93b";
-  if (String(quarter).includes("Q4")) return "#ef4b5e";
-  return "#94a3b8";
 }
 
 function escapeHtml(value) {
@@ -149,54 +144,98 @@ function renderKpis(kpis) {
 }
 
 function renderBulletList(listElement, items) {
+  if (!items || !items.length) {
+    listElement.innerHTML = `<li>No entries captured.</li>`;
+    return;
+  }
   listElement.innerHTML = items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
 }
 
-function renderBreakdown(listElement, items) {
-  if (!items.length) {
-    listElement.innerHTML = `<div class="empty-state">No data available.</div>`;
-    return;
-  }
+function renderRoadmapBoard(roadmap) {
+  const columns = ["Q1", "Q2", "Q3", "Q4", "TBD"];
+  const roadmapMap = {};
 
-  const maxCount = Math.max(...items.map((item) => Number(item.count || 0)), 1);
-  listElement.innerHTML = items
-    .map(
-      (item) => `
-        <div class="bar-row">
-          <strong>${escapeHtml(item.label)}</strong>
-          <div class="bar-track">
-            <div class="bar-fill" style="width:${(Number(item.count || 0) / maxCount) * 100}%;background:${item.color || "#315efb"}"></div>
+  (roadmap || []).forEach((col) => {
+    roadmapMap[col.quarter] = col;
+  });
+
+  roadmapBoard.innerHTML = columns
+    .map((colKey) => {
+      const colData = roadmapMap[colKey] || { quarter: colKey, count: 0, items: [] };
+      const hasItems = colData.items && colData.items.length > 0;
+
+      const cardsHtml = hasItems
+        ? colData.items
+            .map(
+              (item, idx) => `
+                <div class="roadmap-card" data-col="${escapeHtml(colKey)}" data-idx="${idx}">
+                  <div class="roadmap-card-top">
+                    <strong>${escapeHtml(item.name)}</strong>
+                  </div>
+                  <p class="roadmap-justification">${escapeHtml(item.justification || "Stage analysis estimated.")}</p>
+                  <div class="roadmap-card-badges">
+                    <span class="pill ${pillClass(item.confidence)}">${escapeHtml(item.confidence || "Medium")} Conf.</span>
+                    <span class="pill ${pillClass(item.ragStatus)}">RAG: ${escapeHtml(item.ragStatus || "Amber")}</span>
+                  </div>
+                </div>
+              `
+            )
+            .join("")
+        : `<div class="empty-state">No Use Cases</div>`;
+
+      return `
+        <div class="roadmap-column">
+          <div class="roadmap-column-header">
+            <h4>${colKey}</h4>
+            <span class="tag">${colData.count} Use Cases</span>
           </div>
-          <span>${item.count}</span>
+          <div class="roadmap-card-list">
+            ${cardsHtml}
+          </div>
         </div>
-      `
-    )
+      `;
+    })
     .join("");
+
+  // Attach click events for modal expansion
+  roadmapBoard.querySelectorAll(".roadmap-card").forEach((cardEl) => {
+    cardEl.addEventListener("click", () => {
+      const colKey = cardEl.dataset.col;
+      const idx = parseInt(cardEl.dataset.idx, 10);
+      const itemData = roadmapMap[colKey]?.items?.[idx];
+      if (itemData) {
+        openUseCaseModal(itemData);
+      }
+    });
+  });
 }
 
-function renderUseCases(useCases) {
-  useCaseTableBody.innerHTML = useCases
-    .map(
-      (useCase) => `
-        <tr>
-          <td>${useCase.id}</td>
-          <td><strong>${escapeHtml(useCase.name)}</strong></td>
-          <td>${escapeHtml(useCase.businessFunction || "-")}</td>
-          <td>${escapeHtml(useCase.logicalGroup || "-")}</td>
-          <td>${escapeHtml(useCase.deliveryModel || "-")}</td>
-          <td>${escapeHtml(useCase.partner || "-")}</td>
-          <td class="status-summary">${escapeHtml(useCase.status)}</td>
-          <td><span class="pill ${pillClass(useCase.risk)}">${escapeHtml(useCase.risk)}</span></td>
-          <td>${escapeHtml(useCase.goLive)}</td>
-          <td>${escapeHtml(useCase.lastUpdate)}</td>
-        </tr>
-      `
-    )
-    .join("");
+function openUseCaseModal(item) {
+  modalTitle.textContent = item.name || "Use Case Detail";
+  modalQuarterTag.textContent = item.estimatedQuarter || "TBD";
+  modalConfidenceBadge.textContent = `${item.confidence || "Medium"} Confidence`;
+  modalConfidenceBadge.className = `pill ${pillClass(item.confidence)}`;
+  modalRagBadge.textContent = `RAG: ${item.ragStatus || "Amber"}`;
+  modalRagBadge.className = `pill ${pillClass(item.ragStatus)}`;
+
+  modalJustification.textContent = item.justification || "No explicit justification provided.";
+
+  renderBulletList(modalDetailedReasoning, item.detailedReasoning || ["Readiness analysis evaluated based on slide details."]);
+  renderBulletList(modalMilestones, item.criticalMilestones || ["No explicit critical milestones captured."]);
+
+  const issuesList = item.issues && item.issues.length ? item.issues.join("; ") : "No active risks reported.";
+  modalIssues.textContent = issuesList;
+  modalSupport.textContent = item.supportRequired || "No specific support requested.";
+
+  useCaseModal.classList.remove("hidden");
+}
+
+function closeUseCaseModal() {
+  useCaseModal.classList.add("hidden");
 }
 
 function renderContracts(contracts) {
-  contractsTableBody.innerHTML = contracts
+  contractsTableBody.innerHTML = (contracts || [])
     .map(
       (contract) => `
         <tr>
@@ -211,21 +250,74 @@ function renderContracts(contracts) {
     .join("");
 }
 
-function renderRiskBars(riskCategories) {
-  if (!riskCategories.length) {
-    riskCategoryList.innerHTML = `<div class="empty-state">No risk data available.</div>`;
+function renderKeyPartners(keyPartners) {
+  if (!keyPartners || !keyPartners.length) {
+    keyPartnersContainer.innerHTML = `<div class="empty-state">No partner contracts found in Excel tracker.</div>`;
     return;
   }
-  const maxRisk = Math.max(...riskCategories.map((item) => item.count), 1);
-  riskCategoryList.innerHTML = riskCategories
+
+  keyPartnersContainer.innerHTML = keyPartners
     .map(
-      (item) => `
-        <div class="bar-row">
-          <strong>${escapeHtml(item.label)}</strong>
-          <div class="bar-track">
-            <div class="bar-fill" style="width:${(item.count / maxRisk) * 100}%;background:${item.color}"></div>
+      (kp) => `
+        <div class="exec-card">
+          <div class="exec-card-head">
+            <strong>${escapeHtml(kp.partner)}</strong>
+            <span class="pill ${pillClass(kp.status)}">${escapeHtml(kp.status)}</span>
           </div>
-          <span>${item.count}</span>
+          <p><strong>Use Case:</strong> ${escapeHtml(kp.useCase)}</p>
+          <p><strong>Next Action:</strong> ${escapeHtml(kp.nextStep)}</p>
+        </div>
+      `
+    )
+    .join("");
+}
+
+function renderUseCaseRisks(useCaseRisks) {
+  if (!useCaseRisks || !useCaseRisks.length) {
+    useCaseRisksContainer.innerHTML = `<div class="empty-state">No use case risk data available.</div>`;
+    return;
+  }
+
+  useCaseRisksContainer.innerHTML = useCaseRisks
+    .map(
+      (ucr) => `
+        <div class="exec-card">
+          <div class="exec-card-head">
+            <strong>${escapeHtml(ucr.useCase)}</strong>
+            <span class="pill ${pillClass(ucr.ragBadge)}">Risk: ${escapeHtml(ucr.riskLevel)}</span>
+          </div>
+          <p><strong>Issue / Risk:</strong> ${escapeHtml(ucr.risk)}</p>
+          <p><strong>Status & Impact:</strong> ${escapeHtml(ucr.statusImpact)}</p>
+        </div>
+      `
+    )
+    .join("");
+}
+
+function renderSupportRequired(supportData) {
+  const groups = supportData?.groups || [];
+  if (!groups.length) {
+    supportRequiredContainer.innerHTML = `<div class="empty-state">No support requests captured in PowerPoint files.</div>`;
+    return;
+  }
+
+  supportRequiredContainer.innerHTML = groups
+    .map(
+      (grp) => `
+        <div class="support-group">
+          <div class="support-group-title">
+            <span>${escapeHtml(grp.category)}</span>
+            <span class="pill timeline">${grp.count} Use Cases</span>
+          </div>
+          <ul class="bullet-list">
+            ${(grp.items || [])
+              .map(
+                (item) => `
+                  <li><strong>${escapeHtml(item.useCase)}:</strong> ${escapeHtml(item.support)}</li>
+                `
+              )
+              .join("")}
+          </ul>
         </div>
       `
     )
@@ -233,7 +325,7 @@ function renderRiskBars(riskCategories) {
 }
 
 function renderEnablers(enablers) {
-  if (!enablers.length) {
+  if (!enablers || !enablers.length) {
     enablersList.innerHTML = `<div class="empty-state">No enabler data available.</div>`;
     overallEnablerScore.textContent = "0%";
     overallEnablerBand.textContent = "-";
@@ -261,54 +353,22 @@ function renderEnablers(enablers) {
     .join("");
 }
 
-function renderTimeline(roadmap) {
-  if (!roadmap.length) {
-    timelineList.innerHTML = `<div class="empty-state">No roadmap data available.</div>`;
-    return;
-  }
-
-  timelineList.innerHTML = roadmap
+function renderUseCasesTable(useCases) {
+  useCaseTableBody.innerHTML = useCases
     .map(
-      (quarter) => `
-        <section class="roadmap-quarter">
-          <div class="timeline-head roadmap-head">
-            <strong>${escapeHtml(quarter.quarter)}</strong>
-            <span class="timeline-quarter" style="background:${quarterTone(quarter.quarter)}">${quarter.count} use cases</span>
-          </div>
-          <div class="roadmap-items">
-            ${quarter.items
-              .map(
-                (item) => `
-                  <div class="roadmap-item">
-                    <div class="roadmap-item-head">
-                      <strong>${escapeHtml(item.name)}</strong>
-                      <span class="pill ${pillClass(item.risk)}">${escapeHtml(item.risk)}</span>
-                    </div>
-                    <p>${escapeHtml(item.businessFunction)} | ${escapeHtml(item.logicalGroup)} | ${escapeHtml(item.deliveryModel)}</p>
-                    <p class="roadmap-meta">Start: ${escapeHtml(item.started)} | Partner: ${escapeHtml(item.partner)}</p>
-                  </div>
-                `
-              )
-              .join("")}
-          </div>
-        </section>
-      `
-    )
-    .join("");
-}
-
-function renderChanges(changes) {
-  changesCountTag.textContent = `${changes.length} changes`;
-  changesList.innerHTML = changes
-    .map(
-      (change) => `
-        <div class="change-item">
-          <div class="change-head">
-            <strong>${escapeHtml(change.useCase)}</strong>
-            <span class="pill ${pillClass(change.type)}">${escapeHtml(change.type)}</span>
-          </div>
-          <p>${escapeHtml(change.detail)}</p>
-        </div>
+      (useCase) => `
+        <tr>
+          <td>${useCase.id}</td>
+          <td><strong>${escapeHtml(useCase.name)}</strong></td>
+          <td>${escapeHtml(useCase.businessFunction || "-")}</td>
+          <td>${escapeHtml(useCase.logicalGroup || "-")}</td>
+          <td>${escapeHtml(useCase.deliveryModel || "-")}</td>
+          <td>${escapeHtml(useCase.partner || "-")}</td>
+          <td class="status-summary">${escapeHtml(useCase.status)}</td>
+          <td><span class="pill ${pillClass(useCase.risk)}">${escapeHtml(useCase.risk)}</span></td>
+          <td>${escapeHtml(useCase.goLive)}</td>
+          <td>${escapeHtml(useCase.lastUpdate)}</td>
+        </tr>
       `
     )
     .join("");
@@ -332,32 +392,15 @@ function renderDashboard(dashboard) {
 
   renderMeta(dashboard.meta || {});
   renderKpis(dashboard.kpis || []);
+  renderRoadmapBoard(dashboard.roadmap || []);
   renderBulletList(highlightsList, dashboard.highlights || []);
   renderBulletList(lowlightsList, dashboard.lowlights || []);
-  renderUseCases(state.filteredUseCases);
   renderContracts(dashboard.contracts || []);
-  renderRiskBars(dashboard.riskCategories || []);
+  renderKeyPartners(dashboard.keyPartners || []);
+  renderUseCaseRisks(dashboard.useCaseRisks || []);
+  renderSupportRequired(dashboard.supportRequired || {});
   renderEnablers(dashboard.enablers || []);
-  renderBreakdown(businessFunctionList, dashboard.businessFunctions || []);
-  renderBreakdown(logicalGroupList, dashboard.logicalGroups || []);
-  renderBreakdown(deliveryModelList, dashboard.deliveryModels || []);
-
-  keyPartnerList.innerHTML = (dashboard.keyPartners || [])
-    .map(
-      (item) => `
-        <div class="bar-row">
-          <strong>${escapeHtml(item.label)}</strong>
-          <div class="bar-track">
-            <div class="bar-fill" style="width:${Math.max(item.count, 1) * 12}%;background:${item.color || "#315efb"}"></div>
-          </div>
-          <span>${item.count}</span>
-        </div>
-      `
-    )
-    .join("");
-
-  renderTimeline(dashboard.roadmap || []);
-  renderChanges(dashboard.changes || []);
+  renderUseCasesTable(state.filteredUseCases);
 }
 
 function filterUseCases(query) {
@@ -379,7 +422,7 @@ function filterUseCases(query) {
       .includes(normalized);
   });
   state.filteredUseCases = filtered;
-  renderUseCases(filtered);
+  renderUseCasesTable(filtered);
 }
 
 function updateUploadLabel(input, labelElement, fallbackLabel) {
@@ -447,6 +490,13 @@ function init() {
     updateUploadLabel(contractUpload, contractUploadLabel, "Select Excel file")
   );
   uploadForm.addEventListener("submit", submitFiles);
+  modalClose.addEventListener("click", closeUseCaseModal);
+  useCaseModal.addEventListener("click", (event) => {
+    if (event.target === useCaseModal) {
+      closeUseCaseModal();
+    }
+  });
+
   initNavigation();
 }
 

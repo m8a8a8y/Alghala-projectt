@@ -551,6 +551,185 @@ def _count_by_key(use_cases: list[dict], field: str, order: list[str], colors: l
     return results
 
 
+def estimate_go_live_quarter(item: dict) -> dict:
+    raw_text = item.get("rawText", "").lower()
+    milestones = item.get("criticalMilestones", [])
+    status = item.get("status", "")
+    last_update = item.get("lastUpdate", "")
+    issues = item.get("issues", [])
+    support = item.get("supportRequired", "")
+    rag = str(item.get("ragStatus", "")).lower()
+
+    combined = f"{item.get('name', '')} {status} {last_update} {' '.join(milestones)} {' '.join(issues)} {support} {raw_text}".lower()
+
+    quarter_match = re.search(r"\bq([1-4])\b", combined)
+    month_match = re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", combined)
+
+    extracted_q = None
+    if quarter_match:
+        extracted_q = f"Q{quarter_match.group(1)}"
+    elif month_match:
+        m = month_match.group(1)[:3].title()
+        try:
+            month_num = datetime.strptime(m, "%b").month
+            q_num = ((month_num - 1) // 3) + 1
+            extracted_q = f"Q{q_num}"
+        except ValueError:
+            extracted_q = None
+
+    has_uat = any(k in combined for k in ["uat", "user acceptance", "go-live prep", "go/no-go", "deployment", "final testing"])
+    has_dev = any(k in combined for k in ["development", "build", "config", "implementation", "in progress"])
+    has_blocker = "red" in rag or any(k in combined for k in ["pending gcp", "blocked", "awaiting approval", "critical delay", "pending nda"])
+
+    detailed_reasoning = []
+    if has_uat:
+        detailed_reasoning.append("System is in UAT / final testing phase indicating advanced implementation progress.")
+    elif has_dev:
+        detailed_reasoning.append("Core implementation and configuration activities are currently in progress.")
+    else:
+        detailed_reasoning.append("Project is in initial scoping, design, or kickoff phase.")
+
+    if has_blocker:
+        detailed_reasoning.append("Critical dependencies or open risks are present (e.g., infrastructure or approval delays).")
+    else:
+        detailed_reasoning.append("No critical blockers or severe escalation risks currently reported.")
+
+    if milestones:
+        detailed_reasoning.append(f"Key tracked milestone: {milestones[0]}")
+    else:
+        detailed_reasoning.append("Milestone breakdown pending final schedule confirmation.")
+
+    if extracted_q and extracted_q in ["Q1", "Q2", "Q3", "Q4"]:
+        if has_blocker:
+            estimated_quarter = extracted_q
+            confidence = "Medium"
+            justification = f"Targeting {extracted_q} based on milestone timeline, pending resolution of open blockers."
+        else:
+            estimated_quarter = extracted_q
+            confidence = "High" if (has_uat or has_dev) else "Medium"
+            justification = f"Targeting {extracted_q} based on steady execution progress and milestone schedule."
+    else:
+        if has_uat and not has_blocker:
+            estimated_quarter = "Q3"
+            confidence = "Medium"
+            justification = "Assigned Q3 based on active UAT and deployment readiness."
+        elif has_dev and not has_blocker:
+            estimated_quarter = "Q4"
+            confidence = "Medium"
+            justification = "Assigned Q4 based on ongoing implementation progress."
+        else:
+            estimated_quarter = "TBD"
+            confidence = "Low"
+            justification = "Assigned TBD due to pending infrastructure, approvals, or insufficient timeline details."
+
+    return {
+        "quarter": estimated_quarter,
+        "confidence": confidence,
+        "justification": justification,
+        "detailedReasoning": detailed_reasoning,
+    }
+
+
+def build_key_partners(contracts: list[dict]) -> list[dict]:
+    valid_partners = []
+    seen = set()
+    for c in contracts:
+        partner = normalize_text(c.get("partner"))
+        if not partner or partner.lower() in ["unknown partner", "unknown", "none", "n/a", "-", "internal"]:
+            continue
+        key = (partner.lower(), normalize_key(c.get("useCase")))
+        if key in seen:
+            continue
+        seen.add(key)
+        valid_partners.append({
+            "partner": partner,
+            "useCase": c.get("useCase", "Unmapped"),
+            "status": c.get("status", "Unknown"),
+            "approvals": c.get("approvals", "Not captured"),
+            "nextStep": c.get("nextStep", "No next step captured"),
+        })
+    return valid_partners
+
+
+def build_use_case_risks(use_cases: list[dict]) -> list[dict]:
+    risks = []
+    for uc in use_cases:
+        issues = uc.get("issues", [])
+        issues_text = " ".join(issues).strip() if issues else ""
+        if not issues_text or issues_text.lower() in ["none", "no risk", "no risks", "no issues", "n/a", "no risk reported."]:
+            risk_desc = "No risk reported."
+            risk_level = "Low"
+            rag_badge = "Green"
+            status_impact = "On track with no active blockers reported."
+        else:
+            risk_desc = issues_text
+            risk_level = uc.get("risk", "Medium")
+            rag_lower = str(uc.get("ragStatus", "")).lower()
+            if "red" in rag_lower or risk_level == "High":
+                rag_badge = "Red"
+            elif "amber" in rag_lower or risk_level == "Medium":
+                rag_badge = "Amber"
+            else:
+                rag_badge = "Green"
+            status_impact = uc.get("status", "Under active review")
+
+        risks.append({
+            "useCase": uc["name"],
+            "risk": risk_desc,
+            "riskLevel": risk_level,
+            "ragBadge": rag_badge,
+            "statusImpact": status_impact,
+        })
+    return risks
+
+
+def build_support_required(use_cases: list[dict]) -> dict:
+    items = []
+    grouped = defaultdict(list)
+
+    for uc in use_cases:
+        supp = normalize_text(uc.get("supportRequired", ""))
+        if not supp or supp.lower() in ["no support request captured.", "none", "n/a", "no support required"]:
+            supp_text = "No support required"
+            category = "Self-Sufficient / On Track"
+        else:
+            supp_text = supp
+            supp_lower = supp.lower()
+            if any(w in supp_lower for w in ["gcp", "cloud", "infrastructure", "landing zone", "sso", "security", "data"]):
+                category = "Cloud & Infrastructure Enablement"
+            elif any(w in supp_lower for w in ["ai lead", "architecture", "steering", "validation", "governance", "approval"]):
+                category = "Executive & Architectural Alignment"
+            elif any(w in supp_lower for w in ["vendor", "contract", "legal", "procurement", "nda", "sow"]):
+                category = "Procurement & Commercial Approval"
+            elif any(w in supp_lower for w in ["business", "feedback", "uat", "training", "adoption"]):
+                category = "Business & Functional Readiness"
+            else:
+                category = "General Project Support"
+
+        items.append({
+            "useCase": uc["name"],
+            "support": supp_text,
+            "category": category,
+        })
+        grouped[category].append({
+            "useCase": uc["name"],
+            "support": supp_text,
+        })
+
+    groups = []
+    for cat, list_uc in grouped.items():
+        groups.append({
+            "category": cat,
+            "count": len(list_uc),
+            "items": list_uc,
+        })
+
+    return {
+        "items": items,
+        "groups": groups,
+    }
+
+
 def build_project_analytics(use_cases: list[dict]) -> dict:
     business_functions = _count_by_key(
         use_cases,
@@ -571,50 +750,48 @@ def build_project_analytics(use_cases: list[dict]) -> dict:
         ["#315efb", "#7f56f9", "#f2a93b"],
     )
 
-    partner_counts: Counter[str] = Counter()
-    for item in use_cases:
-        partner = normalize_text(item.get("partner", "")) or "Unknown Partner"
-        if partner not in {"Internal", "Unknown Partner"}:
-            partner_counts[partner] += 1
+    roadmap_columns = ["Q1", "Q2", "Q3", "Q4", "TBD"]
+    roadmap_by_col = {col: [] for col in roadmap_columns}
 
-    key_partners = [
-        {"label": label, "count": count, "color": color}
-        for (label, count), color in zip(
-            partner_counts.most_common(6),
-            ["#315efb", "#18a871", "#f2a93b", "#ef4b5e", "#7f56f9", "#0ea5e9"],
-        )
-    ]
-
-    roadmap_groups: dict[str, list[dict]] = defaultdict(list)
     for item in use_cases:
-        quarter = normalize_text(item.get("goLive", "")) or "TBD"
-        roadmap_groups[quarter].append(
-            {
-                "name": item.get("name", "Unnamed Project"),
-                "businessFunction": item.get("businessFunction", "Back Office"),
-                "logicalGroup": item.get("logicalGroup", "Operations"),
-                "deliveryModel": item.get("deliveryModel", "In-house"),
-                "partner": item.get("partner", "Unknown Partner"),
-                "started": normalize_text(item.get("startQuarter", "")) or "TBD",
-                "risk": item.get("risk", "Medium"),
-            }
-        )
+        estimation = estimate_go_live_quarter(item)
+        target_col = estimation["quarter"] if estimation["quarter"] in roadmap_columns else "TBD"
+        rag = str(item.get("ragStatus", "Amber")).strip()
+        if not rag or rag.lower() == "tbd":
+            rag = "Amber"
+
+        card = {
+            "name": item.get("name", "Unnamed Project"),
+            "estimatedQuarter": target_col,
+            "confidence": estimation["confidence"],
+            "justification": estimation["justification"],
+            "detailedReasoning": estimation["detailedReasoning"],
+            "ragStatus": rag,
+            "businessFunction": item.get("businessFunction", "Back Office"),
+            "logicalGroup": item.get("logicalGroup", "Operations"),
+            "deliveryModel": item.get("deliveryModel", "In-house"),
+            "partner": item.get("partner", "Unknown Partner"),
+            "status": item.get("status", ""),
+            "lastUpdate": item.get("lastUpdate", ""),
+            "issues": item.get("issues", []),
+            "supportRequired": item.get("supportRequired", ""),
+            "criticalMilestones": item.get("criticalMilestones", []),
+        }
+        roadmap_by_col[target_col].append(card)
 
     roadmap = []
-    for quarter in sorted(roadmap_groups, key=lambda value: (value == "TBD", quarter_sort_key(value))):
-        roadmap.append(
-            {
-                "quarter": quarter,
-                "count": len(roadmap_groups[quarter]),
-                "items": sorted(roadmap_groups[quarter], key=lambda item: item["name"]),
-            }
-        )
+    for col in roadmap_columns:
+        roadmap.append({
+            "quarter": col,
+            "count": len(roadmap_by_col[col]),
+            "items": sorted(roadmap_by_col[col], key=lambda x: x["name"]),
+        })
 
     return {
         "businessFunctions": business_functions,
         "logicalGroups": logical_groups,
         "deliveryModels": delivery_models,
-        "keyPartners": key_partners,
+        "keyPartners": [],
         "roadmap": roadmap,
     }
 
@@ -940,6 +1117,9 @@ def build_snapshot_payload(
     risk_categories = categorize_risks(use_cases, contracts)
     kpis = compute_kpis(use_cases, changes, previous_snapshot)
     project_analytics = build_project_analytics(use_cases)
+    key_partners = build_key_partners(contracts)
+    use_case_risks = build_use_case_risks(use_cases)
+    support_required = build_support_required(use_cases)
 
     week_label = datetime.now().strftime("Week of %d %b %Y")
     dashboard = {
@@ -955,6 +1135,9 @@ def build_snapshot_payload(
         "lowlights": build_lowlights(use_cases, contracts),
         "useCases": use_cases,
         "contracts": contracts[:12],
+        "keyPartners": key_partners,
+        "useCaseRisks": use_case_risks,
+        "supportRequired": support_required,
         "riskCategories": risk_categories,
         "enablers": enablers,
         "changes": changes,
@@ -962,7 +1145,6 @@ def build_snapshot_payload(
         "businessFunctions": project_analytics["businessFunctions"],
         "logicalGroups": project_analytics["logicalGroups"],
         "deliveryModels": project_analytics["deliveryModels"],
-        "keyPartners": project_analytics["keyPartners"],
         "roadmap": project_analytics["roadmap"],
     }
     if use_groq:
@@ -1009,6 +1191,9 @@ def build_empty_dashboard() -> dict:
         "lowlights": ["No uploaded data has been analyzed yet."],
         "useCases": [],
         "contracts": [],
+        "keyPartners": [],
+        "useCaseRisks": [],
+        "supportRequired": {"items": [], "groups": []},
         "riskCategories": [],
         "enablers": [],
         "changes": [],
@@ -1016,7 +1201,6 @@ def build_empty_dashboard() -> dict:
         "businessFunctions": [],
         "logicalGroups": [],
         "deliveryModels": [],
-        "keyPartners": [],
         "roadmap": [],
     }
     return dashboard
@@ -1033,6 +1217,9 @@ def ensure_dashboard_schema(dashboard: dict) -> dict:
     dashboard.setdefault("lowlights", [])
     dashboard.setdefault("useCases", [])
     dashboard.setdefault("contracts", [])
+    dashboard.setdefault("keyPartners", [])
+    dashboard.setdefault("useCaseRisks", [])
+    dashboard.setdefault("supportRequired", {"items": [], "groups": []})
     dashboard.setdefault("riskCategories", [])
     dashboard.setdefault("enablers", [])
     dashboard.setdefault("changes", [])
@@ -1040,7 +1227,6 @@ def ensure_dashboard_schema(dashboard: dict) -> dict:
     dashboard.setdefault("businessFunctions", [])
     dashboard.setdefault("logicalGroups", [])
     dashboard.setdefault("deliveryModels", [])
-    dashboard.setdefault("keyPartners", [])
     dashboard.setdefault("roadmap", [])
 
     if dashboard.get("useCases") and not dashboard.get("businessFunctions"):
@@ -1048,8 +1234,16 @@ def ensure_dashboard_schema(dashboard: dict) -> dict:
         dashboard["businessFunctions"] = analytics["businessFunctions"]
         dashboard["logicalGroups"] = analytics["logicalGroups"]
         dashboard["deliveryModels"] = analytics["deliveryModels"]
-        dashboard["keyPartners"] = analytics["keyPartners"]
         dashboard["roadmap"] = analytics["roadmap"]
+
+    if dashboard.get("contracts") and not dashboard.get("keyPartners"):
+        dashboard["keyPartners"] = build_key_partners(dashboard["contracts"])
+
+    if dashboard.get("useCases") and not dashboard.get("useCaseRisks"):
+        dashboard["useCaseRisks"] = build_use_case_risks(dashboard["useCases"])
+
+    if dashboard.get("useCases") and not dashboard.get("supportRequired", {}).get("items"):
+        dashboard["supportRequired"] = build_support_required(dashboard["useCases"])
 
     if dashboard.get("kpis") and not dashboard.get("counts"):
         dashboard["counts"] = {
@@ -1067,7 +1261,7 @@ def get_ai_status() -> dict:
         "provider": "Groq" if configured else "Local rules",
         "configured": configured,
         "model": groq_model() if configured else None,
-        "status": "Groq API is configured." if configured else "Set GROQ_API_KEY to enable Groq-generated executive summaries.",
+        "status": "Groq API is configured." if is_groq_configured() else "Set GROQ_API_KEY to enable Groq-generated executive summaries.",
     }
 
 
