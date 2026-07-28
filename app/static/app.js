@@ -169,25 +169,22 @@ function renderRoadmapBoard(roadmap) {
             .map(
               (item, idx) => `
                 <div class="roadmap-card" data-col="${escapeHtml(colKey)}" data-idx="${idx}">
-                  <div class="roadmap-card-top">
-                    <strong>${escapeHtml(item.name)}</strong>
-                  </div>
-                  <p class="roadmap-justification">${escapeHtml(item.justification || "Stage analysis estimated.")}</p>
+                  <div class="roadmap-card-name">${escapeHtml(item.name)}</div>
                   <div class="roadmap-card-badges">
-                    <span class="pill ${pillClass(item.confidence)}">${escapeHtml(item.confidence || "Medium")} Conf.</span>
                     <span class="pill ${pillClass(item.ragStatus)}">RAG: ${escapeHtml(item.ragStatus || "Amber")}</span>
+                    <span class="pill ${pillClass(item.confidence)}">${escapeHtml(item.confidence || "Medium")} Conf.</span>
                   </div>
                 </div>
               `
             )
             .join("")
-        : `<div class="empty-state">No Use Cases</div>`;
+        : `<div class="empty-state compact">No Use Cases</div>`;
 
       return `
-        <div class="roadmap-column">
+        <div class="roadmap-column ${hasItems ? "" : "empty"}">
           <div class="roadmap-column-header">
             <h4>${colKey}</h4>
-            <span class="tag">${colData.count} Use Cases</span>
+            <span class="column-count-tag">${colData.count}</span>
           </div>
           <div class="roadmap-card-list">
             ${cardsHtml}
@@ -197,7 +194,6 @@ function renderRoadmapBoard(roadmap) {
     })
     .join("");
 
-  // Attach click events for modal expansion
   roadmapBoard.querySelectorAll(".roadmap-card").forEach((cardEl) => {
     cardEl.addEventListener("click", () => {
       const colKey = cardEl.dataset.col;
@@ -259,13 +255,25 @@ function renderKeyPartners(keyPartners) {
   keyPartnersContainer.innerHTML = keyPartners
     .map(
       (kp) => `
-        <div class="exec-card">
-          <div class="exec-card-head">
-            <strong>${escapeHtml(kp.partner)}</strong>
-            <span class="pill ${pillClass(kp.status)}">${escapeHtml(kp.status)}</span>
+        <div class="partner-card">
+          <div class="partner-card-head">
+            <div>
+              <h4 class="partner-title">${escapeHtml(kp.partner)}</h4>
+              <span class="active-count-badge">${escapeHtml(kp.activeUseCasesLabel || `${kp.count || 1} Active Use Cases`)}</span>
+            </div>
+            <span class="pill ${pillClass(kp.overallStatus || kp.status)}">${escapeHtml(kp.overallStatus || kp.status || "In Progress")}</span>
           </div>
-          <p><strong>Use Case:</strong> ${escapeHtml(kp.useCase)}</p>
-          <p><strong>Next Action:</strong> ${escapeHtml(kp.nextStep)}</p>
+          <div class="partner-card-body">
+            <p class="partner-use-cases">${escapeHtml(kp.useCasesText || kp.useCase || "Unmapped Use Case")}</p>
+            <div class="partner-meta-row">
+              <span class="meta-label">Overall Status:</span>
+              <span class="meta-val">${escapeHtml(kp.overallStatus || kp.status || "In Progress")}</span>
+            </div>
+            <div class="partner-meta-row">
+              <span class="meta-label">Next Action:</span>
+              <span class="meta-val highlight-action">${escapeHtml(kp.nextStep)}</span>
+            </div>
+          </div>
         </div>
       `
     )
@@ -326,27 +334,27 @@ function renderSupportRequired(supportData) {
 
 function renderEnablers(enablers) {
   if (!enablers || !enablers.length) {
-    enablersList.innerHTML = `<div class="empty-state">No enabler data available.</div>`;
-    overallEnablerScore.textContent = "0%";
-    overallEnablerBand.textContent = "-";
+    enablersList.innerHTML = `<div class="empty-state">No IT Enabler updates captured from weekly tracker.</div>`;
     return;
   }
-  const average = Math.round(
-    enablers.reduce((sum, item) => sum + Number(item.progress || 0), 0) / Math.max(enablers.length, 1)
-  );
-
-  overallEnablerScore.textContent = `${average}%`;
-  overallEnablerBand.textContent = average >= 70 ? "On Track" : average >= 45 ? "Watch" : "At Risk";
 
   enablersList.innerHTML = enablers
     .map(
       (item) => `
-        <div class="bar-row">
-          <strong>${escapeHtml(item.label)}</strong>
-          <div class="bar-track">
-            <div class="bar-fill" style="width:${item.progress}%;background:linear-gradient(90deg, #7da4ff, #315efb)"></div>
+        <div class="enabler-card">
+          <div class="enabler-card-header">
+            <strong class="enabler-title">${escapeHtml(item.label)}</strong>
+            <span class="pill ${pillClass(item.status)}">${escapeHtml(item.status || "TBD")}</span>
           </div>
-          <span>${item.progress}%</span>
+          <div class="enabler-card-body">
+            <span class="meta-label">Current State:</span>
+            <p class="enabler-state-text">${escapeHtml(item.currentState || item.status || "Update extracted from uploaded file")}</p>
+            ${
+              item.progress != null
+                ? `<div class="explicit-progress-chip">Explicit Progress: <strong>${item.progress}%</strong></div>`
+                : ""
+            }
+          </div>
         </div>
       `
     )

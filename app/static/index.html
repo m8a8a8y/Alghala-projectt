@@ -92,16 +92,42 @@
 
         <section class="message-banner hidden" id="messageBanner"></section>
 
+        <!-- Level 1 – Executive KPIs -->
         <section class="kpi-grid" id="kpiGrid"></section>
 
-        <!-- Executive Quarterly Roadmap Board -->
+        <!-- Level 2 – Executive Intelligence (Highlights & Lowlights) -->
+        <section class="grid-pair" id="highlightsSection" data-section-panel>
+          <article class="panel pair-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Highlights</h3>
+                <p class="subtle">Key portfolio achievements & accomplishments</p>
+              </div>
+              <span class="tag success-tag">Key Wins</span>
+            </div>
+            <ul id="highlightsList" class="bullet-list"></ul>
+          </article>
+
+          <article class="panel pair-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Lowlights</h3>
+                <p class="subtle">Critical blockers & items requiring leadership attention</p>
+              </div>
+              <span class="tag warning-tag">Needs Attention</span>
+            </div>
+            <ul id="lowlightsList" class="bullet-list danger-list"></ul>
+          </article>
+        </section>
+
+        <!-- Level 3 – Portfolio Roadmap -->
         <section class="panel roadmap-board-panel" id="roadmapBoardSection" data-section-panel>
           <div class="panel-heading">
             <div>
-              <h3>Executive Quarterly Roadmap</h3>
-              <p class="subtle">Automated Go-Live Quarter classification based on project readiness, UAT status, remaining milestones, and dependencies.</p>
+              <h3>Portfolio Roadmap</h3>
+              <p class="subtle">Horizontal timeline with automated Go-Live quarter classification and readiness signals</p>
             </div>
-            <span class="tag">5-Column Board</span>
+            <span class="tag">Timeline View</span>
           </div>
 
           <div class="roadmap-grid-5" id="roadmapBoard">
@@ -109,66 +135,48 @@
           </div>
         </section>
 
-        <!-- Paired Executive Dashboard Grid -->
+        <!-- Level 4 – Partners (Key Partners & Partner Selection) -->
+        <section class="partners-section-wrapper" id="partnerSection" data-section-panel>
+          <!-- Key Partners: Executive Summary Grid -->
+          <article class="panel full-width-panel key-partners-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Key Partners</h3>
+                <p class="subtle">Partner-level executive summary grouped by vendor engagement</p>
+              </div>
+              <span class="tag info-tag">Partner Summary</span>
+            </div>
+            <div id="keyPartnersContainer" class="key-partners-grid"></div>
+          </article>
+
+          <!-- Partner Selection: Detailed Contract View Table -->
+          <article class="panel full-width-panel partner-selection-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Partner Selection</h3>
+                <p class="subtle">Contract-level tracking details per Use Case</p>
+              </div>
+              <span class="tag">Contract Details</span>
+            </div>
+            <div class="table-wrap mini-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Partner</th>
+                    <th>Use Case</th>
+                    <th>Contract Status</th>
+                    <th>Approvals</th>
+                    <th>Next Step</th>
+                  </tr>
+                </thead>
+                <tbody id="contractsTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- Level 5 – Risks, Support & IT Enablers -->
         <section class="executive-grid">
-          <!-- Pair 1: Highlights & Lowlights -->
-          <div class="grid-pair" id="highlightsSection" data-section-panel>
-            <article class="panel pair-panel">
-              <div class="panel-heading">
-                <h3>Highlights</h3>
-                <span class="tag success-tag">Key Wins</span>
-              </div>
-              <ul id="highlightsList" class="bullet-list"></ul>
-            </article>
-
-            <article class="panel pair-panel">
-              <div class="panel-heading">
-                <h3>Lowlights</h3>
-                <span class="tag warning-tag">Needs Attention</span>
-              </div>
-              <ul id="lowlightsList" class="bullet-list danger-list"></ul>
-            </article>
-          </div>
-
-          <!-- Pair 2: Partner Selection & Key Partners -->
-          <div class="grid-pair" id="partnerSection" data-section-panel>
-            <article class="panel pair-panel">
-              <div class="panel-heading">
-                <div>
-                  <h3>Partner Selection</h3>
-                  <p class="subtle">Contract tracking from uploaded Excel tracker</p>
-                </div>
-                <span class="tag">Contracts</span>
-              </div>
-              <div class="table-wrap mini-table">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Partner</th>
-                      <th>Use Case</th>
-                      <th>Status</th>
-                      <th>Approvals</th>
-                      <th>Next Step</th>
-                    </tr>
-                  </thead>
-                  <tbody id="contractsTableBody"></tbody>
-                </table>
-              </div>
-            </article>
-
-            <article class="panel pair-panel">
-              <div class="panel-heading">
-                <div>
-                  <h3>Key Partners</h3>
-                  <p class="subtle">Active vendor & partner contract overview</p>
-                </div>
-                <span class="tag">Vendor Status</span>
-              </div>
-              <div id="keyPartnersContainer" class="cards-list"></div>
-            </article>
-          </div>
-
-          <!-- Pair 3: Use Case Risks & Support Required -->
           <div class="grid-pair" id="risksSection" data-section-panel>
             <article class="panel pair-panel">
               <div class="panel-heading">
@@ -193,25 +201,16 @@
             </article>
           </div>
 
-          <!-- IT Enablers Section -->
+          <!-- IT Enablers Status Panel -->
           <article class="panel full-width-panel" id="itEnablersSection" data-section-panel>
             <div class="panel-heading">
               <div>
                 <h3>IT Enablers Status</h3>
-                <p class="subtle">Infrastructure, GCP Landing Zone, SAP CCA, & SSO readiness</p>
+                <p class="subtle">GCP Landing Zone, SAP CCA (GCP), & core platform enablement updates</p>
               </div>
-              <span class="tag">Enabler Readiness</span>
+              <span class="tag">Platform Status</span>
             </div>
-            <div class="progress-summary">
-              <div>
-                <p class="subtle">Overall progress</p>
-                <strong id="overallEnablerScore">0%</strong>
-              </div>
-              <div class="score-ring">
-                <span id="overallEnablerBand">-</span>
-              </div>
-            </div>
-            <div id="enablersList" class="bar-list"></div>
+            <div id="enablersList" class="enablers-grid"></div>
           </article>
         </section>
 

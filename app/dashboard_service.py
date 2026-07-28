@@ -516,21 +516,68 @@ def extract_enablers(lines: list[str]) -> list[dict]:
 
     extracted: list[dict] = []
     joined = "\n".join(lines)
+
     for name in candidates:
         name_key = normalize_key(name)
         relevant_lines = [line for line in lines if name_key in normalize_key(line)]
-        if not relevant_lines and name not in joined:
+
+        if not relevant_lines and name_key not in normalize_key(joined):
             continue
-        text = " ".join(relevant_lines) or f"{name} status extracted from weekly tracker."
-        extracted.append({"label": name, "progress": progress_from_text(text), "status": text})
 
-    if extracted:
-        return extracted
+        if relevant_lines:
+            cleaned_snippets = []
+            for l in relevant_lines:
+                text_part = l
+                if ":" in l:
+                    text_part = l.split(":", 1)[1].strip()
+                if text_part and normalize_key(text_part) != name_key:
+                    cleaned_snippets.append(text_part)
+            current_state = " ".join(cleaned_snippets) if cleaned_snippets else " ".join(relevant_lines)
+        else:
+            current_state = f"{name} status extracted from weekly tracker."
 
-    return [
-        {"label": "GCP Landing Zone", "progress": 50, "status": "No dedicated IT enabler slide was detected in the weekly tracker."},
-        {"label": "SAP CCA (GCP)", "progress": 45, "status": "No dedicated IT enabler slide was detected in the weekly tracker."},
-    ]
+        # Check for explicit percentage in source
+        match_pct = re.search(r"(\d{1,3})\s*%", current_state)
+        explicit_progress = int(match_pct.group(1)) if match_pct else None
+
+        # Grounded status inference
+        lowered = current_state.lower()
+        if any(w in lowered for w in ["delay", "delayed", "blocked", "behind"]):
+            status_label = "Delayed"
+        elif any(w in lowered for w in ["risk", "issue", "attention", "pending"]):
+            status_label = "At Risk"
+        elif any(w in lowered for w in ["completed", "done", "deployed", "live", "finished"]):
+            status_label = "Completed"
+        elif any(w in lowered for w in ["on track", "progress", "ongoing", "in progress", "ready", "building", "setup", "configured"]):
+            status_label = "On Track"
+        else:
+            status_label = "TBD"
+
+        extracted.append({
+            "label": name,
+            "currentState": normalize_text(current_state),
+            "status": status_label,
+            "progress": explicit_progress,
+        })
+
+    if not extracted:
+        extracted = [
+            {
+                "label": "GCP Landing Zone",
+                "currentState": "No dedicated GCP Landing Zone update captured in the weekly tracker.",
+                "status": "TBD",
+                "progress": None,
+            },
+            {
+                "label": "SAP CCA (GCP)",
+                "currentState": "No dedicated SAP CCA update captured in the weekly tracker.",
+                "status": "TBD",
+                "progress": None,
+            },
+        ]
+
+    return extracted
+
 
 
 def _count_by_key(use_cases: list[dict], field: str, order: list[str], colors: list[str]) -> list[dict]:
@@ -631,24 +678,65 @@ def estimate_go_live_quarter(item: dict) -> dict:
 
 
 def build_key_partners(contracts: list[dict]) -> list[dict]:
-    valid_partners = []
-    seen = set()
+    partner_groups = defaultdict(list)
+
     for c in contracts:
         partner = normalize_text(c.get("partner"))
         if not partner or partner.lower() in ["unknown partner", "unknown", "none", "n/a", "-", "internal"]:
             continue
-        key = (partner.lower(), normalize_key(c.get("useCase")))
-        if key in seen:
-            continue
-        seen.add(key)
-        valid_partners.append({
-            "partner": partner,
-            "useCase": c.get("useCase", "Unmapped"),
-            "status": c.get("status", "Unknown"),
-            "approvals": c.get("approvals", "Not captured"),
-            "nextStep": c.get("nextStep", "No next step captured"),
+        partner_groups[partner].append(c)
+
+    aggregated = []
+    for partner_name, partner_contracts in partner_groups.items():
+        use_cases = []
+        seen_uc = set()
+        for c in partner_contracts:
+            uc = normalize_text(c.get("useCase", "Unmapped"))
+            if uc and uc.lower() not in seen_uc:
+                seen_uc.add(uc.lower())
+                use_cases.append(uc)
+
+        count = len(use_cases) if use_cases else len(partner_contracts)
+        use_cases_str = " | ".join(use_cases) if use_cases else "Unmapped Use Case"
+
+        statuses = [normalize_text(c.get("status", "Unknown")) for c in partner_contracts if normalize_text(c.get("status"))]
+        stat_lower = " ".join(statuses).lower()
+        if any(term in stat_lower for term in ["progress", "review", "draft", "negotiation", "pending"]):
+            overall_status = "In Progress"
+        elif any(term in stat_lower for term in ["signed", "executed", "approved"]):
+            overall_status = "Signed"
+        elif statuses:
+            overall_status = statuses[0]
+        else:
+            overall_status = "In Progress"
+
+        next_steps = [
+            normalize_text(c.get("nextStep"))
+            for c in partner_contracts
+            if normalize_text(c.get("nextStep")) and normalize_text(c.get("nextStep")).lower() not in ["none", "no next step captured", "n/a", "-"]
+        ]
+        if next_steps:
+            critical_steps = [
+                s for s in next_steps
+                if any(w in s.lower() for w in ["commercial", "business", "approval", "sign", "legal", "pending"])
+            ]
+            next_action = max(critical_steps, key=len) if critical_steps else next_steps[0]
+        else:
+            next_action = "Complete pending commercial and business approvals"
+
+        aggregated.append({
+            "partner": partner_name,
+            "count": count,
+            "activeUseCasesLabel": f"{count} Active Use Case{'s' if count != 1 else ''}",
+            "useCases": use_cases,
+            "useCasesText": use_cases_str,
+            "overallStatus": overall_status,
+            "status": overall_status,
+            "nextStep": next_action,
         })
-    return valid_partners
+
+    return aggregated
+
 
 
 def build_use_case_risks(use_cases: list[dict]) -> list[dict]:
@@ -844,25 +932,35 @@ def categorize_risks(use_cases: list[dict], contracts: list[dict]) -> list[dict]
     ]
 
 
-def compute_kpis(use_cases: list[dict], changes: list[dict], previous_snapshot: dict | None) -> list[dict]:
+def compute_kpis(use_cases: list[dict], contracts: list[dict], changes: list[dict], previous_snapshot: dict | None) -> list[dict]:
     total = len(use_cases)
-    in_progress = sum(1 for item in use_cases if any(token in item["status"].lower() for token in ["progress", "development", "testing", "uat", "started", "planning"]))
-    deployed = sum(1 for item in use_cases if any(token in item["status"].lower() for token in ["deployed", "live", "completed", "done"]))
-    delayed = sum(1 for item in use_cases if any(token in item["status"].lower() for token in ["delay", "blocked", "pending", "late"]))
-    high_risks = sum(1 for item in use_cases if item["risk"] == "High")
-    expected_go_live = sum(1 for item in use_cases if item["goLive"] != "TBD" and item["goLive"] != "Not Set")
 
-    if in_progress == 0 and total > 0:
-        in_progress = max(total - deployed, 0)
+    on_track = sum(
+        1 for item in use_cases
+        if str(item.get("ragStatus", "")).lower() in ["green", "low"]
+        or not any(token in item.get("status", "").lower() for token in ["delay", "blocked", "red", "critical"])
+    )
+
+    at_risk = sum(
+        1 for item in use_cases
+        if item.get("risk") in ["High", "Medium"]
+        or str(item.get("ragStatus", "")).lower() in ["red", "amber", "high", "medium"]
+        or any(token in item.get("status", "").lower() for token in ["delay", "blocked", "pending", "late"])
+    )
+
+    go_live_count = sum(1 for item in use_cases if item.get("goLive") not in ["TBD", "Not Set", "", None])
+
+    key_partners_count = len(build_key_partners(contracts)) if contracts else sum(
+        1 for item in use_cases if item.get("partner") and item.get("partner") not in ["Internal", "Unknown Partner"]
+    )
 
     previous_counts = (previous_snapshot or {}).get("counts", {})
     metrics = [
-        ("Total Use Cases", total, "Total", "#315efb"),
-        ("In Progress", in_progress, "Active", "#f2a93b"),
-        ("Deployed", deployed, "Live", "#18a871"),
-        ("Expected Go-Live", expected_go_live, "Launch", "#7f56f9"),
-        ("Delayed", delayed, "Delayed", "#ff8a00"),
-        ("High Risks", high_risks, "Risk", "#ef4b5e"),
+        ("Total Use Cases", total, "Total", "#2563eb"),
+        ("On Track", on_track, "On Track", "#0d9488"),
+        ("At Risk", at_risk, "At Risk", "#d97706"),
+        ("Go-Live This Quarter", go_live_count, "Launch", "#7c3aed"),
+        ("Active Partners", key_partners_count, "Partners", "#0284c7"),
     ]
 
     results = []
@@ -889,6 +987,7 @@ def compute_kpis(use_cases: list[dict], changes: list[dict], previous_snapshot: 
             }
         )
     return results
+
 
 
 def build_changes(use_cases: list[dict], contracts: list[dict], previous_snapshot: dict | None) -> list[dict]:
@@ -1115,7 +1214,7 @@ def build_snapshot_payload(
     match_contracts_to_use_cases(use_cases, contracts)
     changes = build_changes(use_cases, contracts, previous_snapshot)
     risk_categories = categorize_risks(use_cases, contracts)
-    kpis = compute_kpis(use_cases, changes, previous_snapshot)
+    kpis = compute_kpis(use_cases, contracts, changes, previous_snapshot)
     project_analytics = build_project_analytics(use_cases)
     key_partners = build_key_partners(contracts)
     use_case_risks = build_use_case_risks(use_cases)
